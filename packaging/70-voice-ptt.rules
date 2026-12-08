@@ -1,0 +1,12 @@
+# voice-ptt: чтение кнопок мыши и клавиш из /dev/input для текущего пользователя.
+# Установка:
+#   sudo install -m644 packaging/70-voice-ptt.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger
+#
+# Доступ выдаётся через ACL (TAG+=uaccess) только активной сессии, а не всем пользователям.
+
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}=="1", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"
+
+# Понадобится для будущего бэкенда uinput (вставка через /dev/uinput).
+KERNEL=="uinput", TAG+="uaccess", OPTIONS+="static_node=uinput"

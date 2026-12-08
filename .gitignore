@@ -1,0 +1,8 @@
+/target
+/.cargo
+/.test
+/dist
+/.tools
+/.cache-zig
+/assets
+

@@ -1,0 +1,11 @@
+Package: voice-ptt
+Version: @VERSION@
+Section: sound
+Priority: optional
+Architecture: @ARCH@
+Maintainer: voice-ptt contributors <voice-ptt@localhost>
+Depends: libc6, libstdc++6, libgcc-s1, libasound2 | libasound2t64, libfontconfig1, libwayland-client0
+Description: Push-to-talk voice input with GigaAM v4
+ Локальный голосовой ввод: удерживай комбинацию клавиш или кнопок мыши,
+ говори, текст распознаётся офлайн моделью GigaAM v4 и вставляется
+ в активное поле.

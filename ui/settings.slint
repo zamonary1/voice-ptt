@@ -1,0 +1,380 @@
+import { Button, CheckBox, LineEdit, Palette, ScrollView } from "std-widgets.slint";
+
+component DropdownOption inherits Rectangle {
+    in property <string> label;
+    callback picked();
+
+    height: 32px;
+    border-radius: 6px;
+    background: option-touch.has-hover ? Palette.control-background : transparent;
+
+    Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: root.label;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    option-touch := TouchArea {
+        clicked => { root.picked(); }
+    }
+}
+
+component Dropdown inherits VerticalLayout {
+    in property <[string]> options;
+    in-out property <string> value;
+    in-out property <bool> open: false;
+    callback changed(string);
+
+    spacing: 4px;
+
+    Button {
+        text: root.value;
+        clicked => { root.open = !root.open; }
+    }
+
+    if root.open : Rectangle {
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Palette.border;
+        background: Palette.control-background;
+
+        VerticalLayout {
+            padding: 4px;
+            spacing: 2px;
+
+            for option in root.options : DropdownOption {
+                label: option;
+                picked => {
+                    root.value = option;
+                    root.open = false;
+                    root.changed(option);
+                }
+            }
+        }
+    }
+}
+
+component Section inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> has-error: false;
+
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: has-error ? #d9534f : Palette.border;
+    background: Palette.alternate-background;
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+
+        Text {
+            text: root.title;
+            font-size: 15px;
+            font-weight: 700;
+            color: Palette.foreground;
+        }
+
+        if root.hint != "" : Text {
+            text: root.hint;
+            font-size: 12px;
+            color: Palette.foreground;
+            opacity: 0.65;
+            wrap: word-wrap;
+        }
+
+        @children
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "voice-ptt — настройки";
+    width: 760px;
+    height: 920px;
+    background: Palette.background;
+    default-font-size: 14px;
+
+    in-out property <string> state: "idle";
+    in-out property <string> state-ru: "ожидание";
+    in-out property <string> status-line: "проверяю демон…";
+    in-out property <string> last-text: "";
+    in-out property <string> error-text: "";
+
+    in-out property <[string]> model-names: [];
+    in-out property <string> model-value: "";
+    in-out property <string> model-id: "";
+    in-out property <string> model-status: "";
+    in-out property <string> download-state: "";
+
+    in-out property <string> binding: "";
+    in-out property <string> binding-label: "";
+    in-out property <bool> capturing: false;
+    in-out property <string> input-hint: "";
+
+    in-out property <[string]> methods: ["Автоматически", "Печать", "Клипборд"];
+    in-out property <string> method-value: "Автоматически";
+    in-out property <bool> send-enter: false;
+    in-out property <string> method-hint: "Печать, если доступна, иначе клипборд";
+
+    in-out property <[string]> device-names: ["Системный по умолчанию"];
+    in-out property <string> device-value: "Системный по умолчанию";
+    in-out property <string> mic-result: "";
+    in-out property <string> test-text: "привет, мир";
+
+    callback save();
+    callback capture-binding();
+    callback test-mic();
+    callback test-type();
+    callback download-model();
+    callback start-daemon();
+    callback refresh-devices();
+    callback select-model(string);
+    callback select-method(string);
+
+    VerticalLayout {
+        Rectangle {
+            height: 72px;
+            background: Palette.alternate-background;
+
+            Text {
+                x: 20px;
+                y: (parent.height - self.height) / 2;
+                text: "voice-ptt";
+                font-size: 20px;
+                font-weight: 700;
+                color: Palette.foreground;
+            }
+
+            Rectangle {
+                x: 140px;
+                y: (parent.height - self.height) / 2;
+                width: 108px;
+                height: 24px;
+                border-radius: 12px;
+                background: root.state == "recording" ? #cf4b42 : root.state == "transcribing" ? #c28a00 : #2f8f55;
+
+                Text {
+                    text: root.state-ru;
+                    font-size: 12px;
+                    color: white;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                x: 264px;
+                y: (parent.height - self.height) / 2;
+                width: parent.width - 284px;
+                text: root.status-line;
+                font-size: 12px;
+                color: Palette.foreground;
+                opacity: 0.7;
+                overflow: elide;
+            }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            min-height: 0;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+
+                Section {
+                    title: "Модель";
+                    hint: "Файлы скачиваются в ~/.cache/voice-ptt/models";
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Dropdown {
+                            options: root.model-names;
+                            value <=> root.model-value;
+                            changed(value) => { root.select-model(value); }
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            text: "Скачать";
+                            height: 32px;
+                            vertical-stretch: 0;
+                            clicked => { root.download-model(); }
+                        }
+                    }
+                    Text {
+                        text: root.model-status;
+                        font-size: 12px;
+                        color: Palette.foreground;
+                        opacity: 0.65;
+                        wrap: word-wrap;
+                    }
+                    if root.download-state != "" : Text {
+                        text: root.download-state;
+                        font-size: 12px;
+                        color: Palette.accent-background;
+                    }
+                }
+
+                Section {
+                    title: "Ввод";
+                    hint: "Нажми «Записать» и зажми комбинацию — кнопки мыши и/или клавиши. Отпусти всё, чтобы сохранить.";
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        Rectangle {
+                            height: 40px;
+                            horizontal-stretch: 1;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: root.capturing ? Palette.accent-background : Palette.border;
+                            background: Palette.control-background;
+
+                            Text {
+                                x: 12px;
+                                width: parent.width - 24px;
+                                text: root.capturing ? "Нажми комбинацию…" : (root.binding-label == "" ? "не задано" : root.binding-label);
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+
+                        Button {
+                            text: root.capturing ? "Слушаю…" : "Записать";
+                            height: 40px;
+                            vertical-stretch: 0;
+                            clicked => { root.capture-binding(); }
+                        }
+                    }
+
+                    if root.input-hint != "" : Text {
+                        text: root.input-hint;
+                        font-size: 12px;
+                        color: #d99a00;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        text: "Например: боковая + дополнительная, Ctrl + Shift + F13, Esc для отмены.";
+                        font-size: 12px;
+                        color: Palette.foreground;
+                        opacity: 0.65;
+                        wrap: word-wrap;
+                    }
+                }
+
+                Section {
+                    title: "Вывод";
+                    hint: root.method-hint;
+
+                    Dropdown {
+                        options: root.methods;
+                        value <=> root.method-value;
+                        changed(value) => { root.select-method(value); }
+                    }
+
+                    CheckBox {
+                        text: "Нажимать Enter после вставки (опционально)";
+                        checked <=> root.send-enter;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        test-field := LineEdit {
+                            text <=> root.test-text;
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            text: "Проверить";
+                            clicked => {
+                                test-field.focus();
+                                root.test-type();
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    title: "Микрофон";
+                    hint: "Поток открывается только на время записи";
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Dropdown {
+                            options: root.device-names;
+                            value <=> root.device-value;
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            text: "Обновить";
+                            height: 32px;
+                            vertical-stretch: 0;
+                            clicked => { root.refresh-devices(); }
+                        }
+                        Button {
+                            text: "Проверить 3 с";
+                            height: 32px;
+                            vertical-stretch: 0;
+                            clicked => { root.test-mic(); }
+                        }
+                    }
+                    if root.mic-result != "" : Text {
+                        text: root.mic-result;
+                        font-size: 12px;
+                        color: Palette.foreground;
+                        opacity: 0.75;
+                    }
+                }
+
+                Section {
+                    title: "Последний текст";
+                    Text {
+                        text: root.last-text == "" ? "—" : root.last-text;
+                        color: Palette.foreground;
+                        wrap: word-wrap;
+                        min-height: 24px;
+                    }
+                }
+
+                if root.error-text != "" : Section {
+                    title: "Ошибка";
+                    has-error: true;
+                    Text {
+                        text: root.error-text;
+                        color: Palette.foreground;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 46px;
+            background: Palette.alternate-background;
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+
+                Button {
+                    text: "Сохранить";
+                    height: 30px;
+                    vertical-stretch: 0;
+                    clicked => { root.save(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Button {
+                    text: "Запустить демон";
+                    height: 30px;
+                    vertical-stretch: 0;
+                    clicked => { root.start-daemon(); }
+                }
+            }
+        }
+    }
+}

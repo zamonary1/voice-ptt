@@ -1,0 +1,48 @@
+%define _binary_payload w2.xzdio
+%define _source_payload w2.xzdio
+
+Name:           voice-ptt
+Version:        @VERSION@
+Release:        4
+Summary:        Push-to-talk voice input with GigaAM v4
+License:        MIT
+Source0:        voice-ptt-%{version}-@ARCH@.tar.gz
+BuildArch:      @ARCH@
+%global debug_package %{nil}
+
+%description
+Локальный голосовой ввод: удерживай комбинацию клавиш или кнопок мыши,
+говори, текст распознаётся офлайн моделью GigaAM v4 и вставляется
+в активное поле.
+
+%prep
+%setup -q -n voice-ptt-%{version}
+
+%install
+rm -rf %{buildroot}
+install -Dm755 voice-ptt %{buildroot}/usr/bin/voice-ptt
+install -Dm644 share/voice-ptt/gigaam_v4_conv.onnx %{buildroot}/usr/share/voice-ptt/gigaam_v4_conv.onnx
+install -Dm644 share/applications/voice-ptt.desktop %{buildroot}/usr/share/applications/voice-ptt.desktop
+install -Dm644 packaging/70-voice-ptt.rules %{buildroot}/usr/lib/udev/rules.d/70-voice-ptt.rules
+install -Dm644 packaging/voice-ptt.service %{buildroot}/usr/lib/systemd/user/voice-ptt.service
+install -Dm644 LICENSE %{buildroot}/usr/share/licenses/voice-ptt/LICENSE
+
+%files
+/usr/bin/voice-ptt
+/usr/share/voice-ptt/gigaam_v4_conv.onnx
+/usr/share/applications/voice-ptt.desktop
+/usr/lib/udev/rules.d/70-voice-ptt.rules
+/usr/lib/systemd/user/voice-ptt.service
+/usr/share/licenses/voice-ptt/LICENSE
+
+%post
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload >/dev/null 2>&1 || :
+    udevadm trigger --subsystem-match=input >/dev/null 2>&1 || :
+fi
+
+%postun
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload >/dev/null 2>&1 || :
+    udevadm trigger --subsystem-match=input >/dev/null 2>&1 || :
+fi

@@ -1,0 +1,34 @@
+# Maintainer: voice-ptt contributors <voice-ptt@localhost>
+pkgname=voice-ptt
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Push-to-talk voice input with GigaAM v4'
+arch=('@ARCH@')
+url='https://github.com/'
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'alsa-lib' 'fontconfig' 'wayland')
+options=('!strip' '!debug')
+packager='voice-ptt contributors <voice-ptt@localhost>'
+install=voice-ptt.install
+
+source=("voice-ptt-${pkgver}-@ARCH@.tar.gz")
+sha256sums=('@SHA256@')
+
+# pacman понимает и .zst, и .xz; .xz оставлен для совместимости со старыми сборками
+PKGEXT='.pkg.tar.xz'
+
+package() {
+    local src="$srcdir/voice-ptt-${pkgver}"
+
+    install -Dm755 "$src/voice-ptt" "$pkgdir/usr/bin/voice-ptt"
+    install -Dm644 "$src/share/voice-ptt/gigaam_v4_conv.onnx" \
+        "$pkgdir/usr/share/voice-ptt/gigaam_v4_conv.onnx"
+    install -Dm644 "$src/share/applications/voice-ptt.desktop" \
+        "$pkgdir/usr/share/applications/voice-ptt.desktop"
+    install -Dm644 "$src/packaging/70-voice-ptt.rules" \
+        "$pkgdir/usr/lib/udev/rules.d/70-voice-ptt.rules"
+    install -Dm644 "$src/packaging/voice-ptt.service" \
+        "$pkgdir/usr/lib/systemd/user/voice-ptt.service"
+    install -Dm644 "$src/LICENSE" "$pkgdir/usr/share/licenses/voice-ptt/LICENSE"
+    install -Dm644 "$src/README.md" "$pkgdir/usr/share/doc/voice-ptt/README.md"
+}
